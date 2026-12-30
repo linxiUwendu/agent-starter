@@ -133,6 +133,7 @@ POST /api/travel/chat (SSE)
 | RAG 混合检索 | [RAG.md](./RAG.md)、`rag-retrieval.ts` |
 | Tool Loop | `travel-tools.service.ts`、`travel-tool.registry.ts` |
 | SSE | `common/sse.util.ts` |
+| Agent Harness | [HARNESS.md](./HARNESS.md)、`pnpm eval`、`runId` |
 | Google 登录 + 记忆 | 本文 §1、`README.md` 账号小节 |
 | **Monorepo + Turborepo** | 根 `turbo.json`、`pnpm run build/test`、CI `pnpm exec turbo` |
 | CI/E2E | `.github/workflows/ci.yml`、`e2e/travel.spec.ts` |
@@ -140,6 +141,17 @@ POST /api/travel/chat (SSE)
 ### Turborepo + shared 口述（30 秒）
 
 「pnpm workspace：`packages/shared`（`@agent-starter/shared`）+ backend + frontend；Turbo `dependsOn: ^build` 先 **tsc 出 shared 的 dist**，再编 Nest / Vite。根目录 ESLint + `pnpm run lint`；CI `pnpm install --frozen-lockfile` + `pnpm exec turbo run lint test build`。Remote Cache：Vercel + `TURBO_TOKEN` / `TURBO_TEAM`。详见 [MONOREPO.md](./MONOREPO.md)。」
+
+---
+
+## 6b. Agent Harness（被问到再答 45 秒）
+
+| 问题 | 要点 |
+|------|------|
+| 什么是 harness？ | 包在模型外的运行时：编排、工具、循环策略、记忆、SSE、评测；模型只负责规划或生成 |
+| 你们用了哪些？ | `runId` 贯穿 SSE/日志；重复 `tool_calls` 强制 finish；Mock/fallback；20 条 golden eval（`pnpm eval`） |
+| 怎么证明有效？ | `GET /api/travel/health` 的 `harness` 字段；eval 断言城市/工具/RAG；日志按 runId 对齐一轮请求 |
+| 下一步？ | 轨迹表、上传护栏、`clientMessageId` 幂等、多模型适配器。详见 [HARNESS.md](./HARNESS.md) |
 
 ---
 

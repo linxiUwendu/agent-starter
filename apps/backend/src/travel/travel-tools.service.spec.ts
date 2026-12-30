@@ -115,6 +115,41 @@ describe("TravelToolsService", () => {
     expect(ragService.retrieveWithMetaAsync).toHaveBeenCalled();
   });
 
+  it("finishes tool loop when planner repeats the same tool calls", async () => {
+    const agentConfig = {
+      get: jest.fn((key: string) => {
+        if (key === "MOCK_AGENT") return "false";
+        if (key === "TRAVEL_TOOL_PLANNER") return "agent";
+        if (key === "TRAVEL_AGENT_PLANNER_MAX_ROUNDS") return "4";
+        if (key === "TRAVEL_TOOL_LOOP_MAX_ITERATIONS") return "5";
+        if (key === "TRAVEL_RAG_PREFETCH") return "false";
+        return undefined;
+      }),
+    };
+    const repeated = JSON.stringify({
+      action: "tool_calls",
+      calls: [{ name: "search_poi", args: { city: "chengdu", type: "all", limit: 8 } }],
+    });
+    cursorAgent.runCollect.mockResolvedValue(repeated);
+
+    const agentTools = new TravelToolsService(
+      poiService as never,
+      ragService as never,
+      cursorAgent as never,
+      agentConfig as never,
+    );
+
+    const context = await agentTools.runToolLoop(
+      [{ role: "user", content: "成都有什么好玩的" }],
+      "chengdu",
+    );
+
+    expect(poiService.searchPoi).toHaveBeenCalledTimes(1);
+    expect(cursorAgent.runCollect).toHaveBeenCalledTimes(2);
+    const finish = context.toolLoopSteps?.find((s) => s.action === "finish");
+    expect(finish).toMatchObject({ action: "finish", reason: "duplicate_tool_calls" });
+  });
+
   it("formatContextForPrompt includes RAG section when chunks present", () => {
     const context: TravelContext = {
       city: "chengdu",

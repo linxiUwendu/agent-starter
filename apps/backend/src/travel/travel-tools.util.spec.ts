@@ -1,5 +1,6 @@
 import {
   extractToolStepJson,
+  fingerprintToolCalls,
   mockAgentToolStep,
   parseAgentToolStep,
   summarizeToolResult,
@@ -38,6 +39,18 @@ describe("travel-tools.util", () => {
       ]),
     );
     expect(round2.action).toBe("finish");
+  });
+
+  it("fingerprints tool calls independent of order and key order", () => {
+    const a = fingerprintToolCalls([
+      { name: "search_poi", args: { city: "chengdu", limit: 8 } },
+      { name: "recommend_food", args: { limit: 8, city: "chengdu" } },
+    ]);
+    const b = fingerprintToolCalls([
+      { name: "recommend_food", args: { city: "chengdu", limit: 8 } },
+      { name: "search_poi", args: { limit: 8, city: "chengdu" } },
+    ]);
+    expect(a).toBe(b);
   });
 
   it("summarizes rag result object", () => {

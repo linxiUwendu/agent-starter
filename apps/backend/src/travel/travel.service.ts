@@ -20,6 +20,7 @@ import {
 } from "./travel.constants";
 import { extractTextFromPdf } from "./rag/pdf-text.util";
 import { TravelToolsService } from "./travel-tools.service";
+import { createTravelRunId } from "./travel-run.util";
 import type { ConversationDetail, ConversationSummary, TravelContext } from "./travel.types";
 
 /**
@@ -58,6 +59,12 @@ export class TravelService {
       toolLoop: true,
       rag: this.ragService.getStats(),
       agent: this.cursorAgent.getHealthInfo(),
+      harness: {
+        enabled: true,
+        runId: true,
+        duplicateToolFinish: true,
+        goldenCases: 20,
+      },
     };
   }
 
@@ -307,11 +314,13 @@ export class TravelService {
     userId?: string | null,
   ) {
     const sse = createSseSession(res);
+    const runId = createTravelRunId();
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
     const userContent = lastUser?.content ?? "";
 
-    sse.send("start", {});
+    sse.send("start", { runId });
     sse.send("phase", { stage: "retrieving" });
+    this.logger.log(`travel chat runId=${runId} cityHint=${cityHint ?? ""}`);
 
     if (userId && userContent) {
       this.auth.updateMemoryFromUserMessage(userId, userContent);
@@ -332,14 +341,20 @@ export class TravelService {
         }
         sse.finish("done", {
           answer,
-          context,
+          context: { ...context, runId },
           fallback,
           conversationId: savedConversationId,
+          runId,
         });
       } catch (finishError) {
         const msg = finishError instanceof Error ? finishError.message : String(finishError);
-        this.logger.error(`travel chat finish failed: ${msg}`);
-        sse.finish("done", { answer, fallback: true, conversationId: savedConversationId });
+        this.logger.error(`travel chat finish failed runId=${runId}: ${msg}`);
+        sse.finish("done", {
+          answer,
+          fallback: true,
+          conversationId: savedConversationId,
+          runId,
+        });
       }
     };
 
@@ -354,6 +369,7 @@ export class TravelService {
         ragChunks: context.ragChunks,
         ragMeta: context.ragMeta ?? null,
         toolLoopSteps: context.toolLoopSteps ?? [],
+        runId,
       };
       try {
         JSON.stringify(payload);
@@ -373,7 +389,7 @@ export class TravelService {
       reason: string,
       cursorTimedOut = false,
     ) => {
-      this.logger.warn(`travel chat using fallback answer: ${reason.slice(0, 200)}`);
+      this.logger.warn(`travel chat runId=${runId} using fallback answer: ${reason.slice(0, 200)}`);
       let fallback = this.buildFallbackAnswer(context, userContent);
       if (cursorTimedOut) {
         fallback = [
@@ -395,7 +411,7 @@ export class TravelService {
       sendContext(context);
 
       this.logger.log(
-        `travel chat retrieve=${loopMs}ms city=${context.city} tools=${context.toolCalls.length} pois=${context.pois.length} rag=${context.ragChunks.length}`,
+        `travel chat runId=${runId} retrieve=${loopMs}ms city=${context.city} tools=${context.toolCalls.length} pois=${context.pois.length} rag=${context.ragChunks.length}`,
       );
 
       sse.send("phase", { stage: "generating" });
@@ -411,7 +427,7 @@ export class TravelService {
         const genStarted = Date.now();
         const answer = await this.cursorAgent.run(prompt, sse.pushDelta);
         this.logger.log(
-          `travel chat generate=${Date.now() - genStarted}ms answerLen=${answer.length} streamed=${sse.streamedChars()}`,
+          `travel chat runId=${runId} generate=${Date.now() - genStarted}ms answerLen=${answer.length} streamed=${sse.streamedChars()}`,
         );
         if (sse.streamedChars() === 0 && answer) {
           await streamTextAsDeltas(sse.pushDelta, answer);
@@ -424,11 +440,11 @@ export class TravelService {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      this.logger.error(`travel chat failed before/during retrieve: ${message}`);
+      this.logger.error(`travel chat runId=${runId} failed before/during retrieve: ${message}`);
       if (!res.headersSent) {
         throw error;
       }
-      sse.finish("error", { error: message });
+      sse.finish("error", { error: message, runId });
     }
   }
 }

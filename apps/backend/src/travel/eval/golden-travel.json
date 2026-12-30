@@ -1,0 +1,182 @@
+[
+  {
+    "id": "cd-hotpot",
+    "message": "成都火锅推荐",
+    "city": "chengdu",
+    "expectCity": "chengdu",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "cd-panda-photo",
+    "message": "成都大熊猫基地拍照机位",
+    "city": "chengdu",
+    "expectCity": "chengdu",
+    "mustIncludeTools": ["search_poi", "get_photo_spots", "search_rag"],
+    "minPois": 1,
+    "minPhotoSpots": 1,
+    "expectRag": true
+  },
+  {
+    "id": "cd-family-2day",
+    "message": "成都亲子两日行程",
+    "city": "chengdu",
+    "expectCity": "chengdu",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "minPois": 1,
+    "expectItinerary": true,
+    "expectRag": true
+  },
+  {
+    "id": "xa-history-food",
+    "message": "西安回民街吃什么",
+    "city": "xian",
+    "expectCity": "xian",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "xa-2day",
+    "message": "西安两日行程规划",
+    "city": "xian",
+    "expectCity": "xian",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "expectItinerary": true,
+    "expectRag": true
+  },
+  {
+    "id": "xa-terracotta",
+    "message": "西安兵马俑怎么玩",
+    "city": "xian",
+    "expectCity": "xian",
+    "mustIncludeTools": ["search_poi", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "sh-bund",
+    "message": "上海外滩怎么逛",
+    "city": "shanghai",
+    "expectCity": "shanghai",
+    "mustIncludeTools": ["search_poi", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "sh-photo",
+    "message": "上海拍照出片机位",
+    "city": "shanghai",
+    "expectCity": "shanghai",
+    "mustIncludeTools": ["search_poi", "get_photo_spots", "search_rag"],
+    "minPhotoSpots": 1,
+    "expectRag": true
+  },
+  {
+    "id": "sh-3day",
+    "message": "上海三日规划",
+    "city": "shanghai",
+    "expectCity": "shanghai",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "expectItinerary": true,
+    "expectRag": true
+  },
+  {
+    "id": "bj-forbidden",
+    "message": "北京故宫攻略",
+    "city": "beijing",
+    "expectCity": "beijing",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "bj-hutong",
+    "message": "北京胡同怎么玩",
+    "city": "beijing",
+    "expectCity": "beijing",
+    "mustIncludeTools": ["search_poi", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "hz-westlake",
+    "message": "杭州西湖一日游",
+    "city": "hangzhou",
+    "expectCity": "hangzhou",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "expectItinerary": true,
+    "expectRag": true
+  },
+  {
+    "id": "hz-food",
+    "message": "杭州美食推荐",
+    "city": "hangzhou",
+    "expectCity": "hangzhou",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "gz-dimsum",
+    "message": "广州早茶美食",
+    "city": "guangzhou",
+    "expectCity": "guangzhou",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "cs-crayfish",
+    "message": "长沙美食推荐",
+    "city": "changsha",
+    "expectCity": "changsha",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "st-beef",
+    "message": "汕头牛肉火锅",
+    "city": "shantou",
+    "expectCity": "shantou",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  },
+  {
+    "id": "wh-1day",
+    "message": "武汉一日行程",
+    "city": "wuhan",
+    "expectCity": "wuhan",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "expectRag": true
+  },
+  {
+    "id": "ly-guide",
+    "message": "洛阳攻略",
+    "city": "luoyang",
+    "expectCity": "luoyang",
+    "mustIncludeTools": ["search_poi", "get_itinerary", "search_rag"],
+    "expectRag": false
+  },
+  {
+    "id": "yz-food",
+    "message": "扬州美食",
+    "city": "yangzhou",
+    "expectCity": "yangzhou",
+    "mustIncludeTools": ["search_poi", "recommend_food", "search_rag"],
+    "minPois": 1,
+    "expectRag": false
+  },
+  {
+    "id": "detect-city-from-text",
+    "message": "想去成都宽窄巷子逛逛",
+    "city": "shanghai",
+    "expectCity": "chengdu",
+    "mustIncludeTools": ["search_poi", "search_rag"],
+    "minPois": 1,
+    "expectRag": true
+  }
+]

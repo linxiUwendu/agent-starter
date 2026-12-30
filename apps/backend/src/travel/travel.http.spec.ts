@@ -33,6 +33,8 @@ describe("Travel HTTP (integration)", () => {
     const res = await request(app.getHttpServer()).get("/api/travel/health").expect(200);
     expect(res.body.ok).toBe(true);
     expect(res.body.name).toBeDefined();
+    expect(res.body.harness?.runId).toBe(true);
+    expect(res.body.harness?.goldenCases).toBe(20);
   });
 
   it("POST /api/travel/chat returns 400 when messages invalid", async () => {
@@ -99,8 +101,11 @@ describe("Travel HTTP (integration)", () => {
         .timeout(120_000);
 
       const body = String(res.text ?? "");
+      const startIdx = body.indexOf("event: start");
       const contextIdx = body.indexOf("event: context");
       const doneIdx = body.indexOf("event: done");
+      expect(startIdx).toBeGreaterThanOrEqual(0);
+      expect(body).toMatch(/"runId":"[0-9a-f-]{36}"/);
       expect(contextIdx).toBeGreaterThanOrEqual(0);
       expect(doneIdx).toBeGreaterThan(contextIdx);
     },

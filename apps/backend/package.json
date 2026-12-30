@@ -9,6 +9,7 @@
     "start": "nest start",
     "start:prod": "node dist/main",
     "test": "jest --config jest.config.json",
+    "eval": "jest --config jest.config.json --testPathPatterns=golden-eval.spec",
     "test:watch": "jest --config jest.config.json --watch",
     "db:init": "npx ts-node --transpile-only scripts/init-travel-db.ts",
     "rag:embed": "npx ts-node --transpile-only scripts/backfill-embeddings.ts"

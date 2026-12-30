@@ -125,7 +125,10 @@ export function dispatchTravelSseMessage(
   if (!trimmed) return;
 
   const payload = JSON.parse(trimmed) as Record<string, unknown>;
-  if (event === "start") handlers.onStart?.();
+  if (event === "start") {
+    const runId = typeof payload.runId === "string" ? payload.runId : "";
+    handlers.onStart?.(runId ? { runId } : undefined);
+  }
   else if (event === "phase") {
     const stage = (payload as { stage?: string }).stage;
     if (stage === "retrieving" || stage === "generating") handlers.onPhase?.(stage);
@@ -140,6 +143,7 @@ export function dispatchTravelSseMessage(
       context: payload.context as TravelContext | undefined,
       fallback: Boolean(payload.fallback),
       conversationId: payload.conversationId ? String(payload.conversationId) : undefined,
+      runId: payload.runId ? String(payload.runId) : undefined,
     });
   } else if (event === "error") {
     handlers.onError(String(payload.error ?? "Unknown error."));

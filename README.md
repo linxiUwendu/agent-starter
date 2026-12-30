@@ -12,8 +12,9 @@
 | **可演示** | `MOCK_AGENT=true` + Docker Compose 一键启动 |
 | **工程化** | **pnpm workspace** + **Turborepo** + `packages/shared` 类型包、ESLint、Jest（含 Supertest 集成测）、Playwright E2E、GitHub Actions、Docker / Render、Swagger `/api/docs` |
 | **账号与记忆** | Google GIS + HttpOnly JWT Cookie；用户 Markdown 旅行记忆（规则抽取）；会话按 `user_id` 隔离 |
+| **Agent Harness** | 旅游垂直运行时：`runId` 贯穿 SSE/日志；Tool Loop 连续重复调用强制 `finish`；20 条 golden eval（`pnpm eval`） |
 
-更详细的 RAG 见 [docs/RAG.md](docs/RAG.md)，部署见 [docs/DEPLOY.md](docs/DEPLOY.md)，**面试口述与简历对齐**见 [docs/INTERVIEW.md](docs/INTERVIEW.md)。
+更详细的 RAG 见 [docs/RAG.md](docs/RAG.md)，**Harness** 见 [docs/HARNESS.md](docs/HARNESS.md)，部署见 [docs/DEPLOY.md](docs/DEPLOY.md)，**面试口述与简历对齐**见 [docs/INTERVIEW.md](docs/INTERVIEW.md)。
 
 ## 账号、游客与旅行记忆
 
@@ -44,6 +45,7 @@ cp .env.example .env   # 默认 MOCK_AGENT=true，开箱可跑
 
 pnpm dev        # 后端 :3300，前端 :5173
 pnpm test       # turbo run test
+pnpm eval       # 20 条 golden eval（Mock/rules，不调 cursor-agent）
 pnpm test:e2e   # Playwright E2E
 pnpm build
 pnpm start
@@ -90,6 +92,7 @@ agent-starter/
 ├── turbo.json        # Turborepo（build 含 ^shared）
 ├── eslint.config.mjs # 根 ESLint（TS）
 ├── docs/GOOGLE_AUTH.md
+├── docs/HARNESS.md   # Agent harness：runId、重复工具 finish、golden eval
 ├── docs/MONOREPO.md  # 共享包、缓存、迁 PG、Remote Cache
 └── .env
 ```
@@ -100,7 +103,8 @@ agent-starter/
 |------|------|
 | `pnpm build` | `turbo run build` — **先 `@agent-starter/shared` → frontend / backend** |
 | `pnpm lint` | `turbo run lint` |
-| `pnpm test` | `turbo run test`（含 Supertest 集成测） |
+| `pnpm test` | `turbo run test`（含 Supertest 集成测与 golden-eval） |
+| `pnpm eval` | 后端 20 条 golden eval，打印失败用例 |
 | `pnpm dev` | concurrently；工作区包用 `pnpm --filter backend` |
 | `pnpm exec turbo run lint test build --summarize` | **CI**（`--frozen-lockfile` 安装） |
 
@@ -331,6 +335,25 @@ erDiagram
 
 当前预置规模（`db:init` 后）：**11 城 · 76 POI（含 11 机位）· 11 篇 KB 文档**。
 
+## Agent Harness 使用情况
+
+本项目把 Nest 工作流当作 **旅游垂直 harness**：模型只负责规划 JSON 或写攻略，工具执行、循环停止、检索、记忆、SSE 由运行时负责。细节见 [docs/HARNESS.md](docs/HARNESS.md)。
+
+| 能力 | 现状 | 怎么用 / 怎么看 |
+|------|------|-----------------|
+| **runId** | 已启用 | 每轮聊天生成 UUID；SSE `start` / `context` / `done` / `error` 都带 `runId`；日志搜 `travel chat runId=` |
+| **重复工具 finish** | 已启用 | 连续两轮 `tool_calls` 指纹相同则停止，reason=`duplicate_tool_calls`，避免 agent 规划空转 |
+| **循环上限** | 已启用 | rules 第二轮 `finish`；`TRAVEL_TOOL_LOOP_MAX_ITERATIONS`；agent 规划轮次上限 |
+| **Mock / fallback** | 已启用 | `MOCK_AGENT=true`、`TRAVEL_ANSWER=fallback`，CI 与 demo 不依赖 CLI |
+| **Golden eval** | 已启用 20 条 | `pnpm eval`；断言城市、工具、POI/RAG/行程；`pnpm test` 也会跑 `golden-eval.spec` |
+| **健康检查** | 已暴露 | `GET /api/travel/health` 返回 `harness: { runId, duplicateToolFinish, goldenCases: 20 }` |
+| 轨迹落库 / 幂等键 / 上传护栏 | 未做 | 见 HARNESS.md「下一步行动」 |
+
+```bash
+# 本地回归 harness 检索与工具规划（不调用大模型）
+pnpm eval
+```
+
 ## 后端：用户问题 → 答案（总览）
 
 入口：`POST /api/travel/chat`（SSE）。实现主路径：`TravelController` → `TravelService.streamTravelChat`（`apps/backend/src/travel/travel.service.ts`）。
@@ -340,7 +363,7 @@ flowchart TD
   IN[用户最后一轮 user 消息 + cityHint + 可选 conversationId / JWT] --> CTRL[TravelController.chat]
   CTRL --> STREAM[TravelService.streamTravelChat]
 
-  STREAM --> SSE1[SSE: start + phase retrieving]
+  STREAM --> SSE1[SSE: start runId + phase retrieving]
   STREAM --> MEM{已登录?}
   MEM -->|是| UM[AuthService.updateMemoryFromUserMessage]
   MEM -->|否| LOOP
@@ -370,7 +393,7 @@ flowchart TD
   DELTA --> SAVE{已登录?}
   SAVE -->|是| DB[(ConversationService → SQLite)]
   SAVE --> DONE
-  DB --> DONE[SSE: done answer + context + conversationId]
+  DB --> DONE[SSE: done answer + context + conversationId + runId]
 ```
 
 | 阶段 | 耗时特征 | 说明 |
@@ -823,7 +846,8 @@ SSE `context` 中的 `ragMeta` 便于调试与面试演示：
 ## 测试
 
 ```bash
-pnpm test       # turbo → Jest 单元测试（含 backend 集成）
+pnpm test       # turbo → Jest 单元测试（含 backend 集成与 golden eval）
+pnpm eval       # 仅跑 20 条 golden eval
 pnpm test:e2e   # Playwright E2E（自动 build + 启动 Mock 服务）
 ```
 

@@ -183,8 +183,9 @@ async function handleSubmit(content: string) {
     }
 
     await consumeTravelSse(response, {
-      onStart() {
-        setStatus("连接已建立…", "streaming");
+      onStart(payload) {
+        const suffix = payload?.runId ? ` · ${payload.runId.slice(0, 8)}` : "";
+        setStatus(`连接已建立${suffix}…`, "streaming");
       },
       onPhase(stage) {
         if (stage === "retrieving") setStatus("检索 POI 与攻略…", "streaming");

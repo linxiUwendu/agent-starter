@@ -18,6 +18,8 @@ import {
   mockAgentToolStep,
   parseAgentToolStep,
   summarizeToolResult,
+  fingerprintToolCalls,
+  DUPLICATE_TOOL_CALLS_REASON,
   type ToolLoopHistoryEntry,
 } from "./travel-tools.util";
 
@@ -100,6 +102,7 @@ export class TravelToolsService {
     const history: ToolLoopHistoryEntry[] = [];
     const toolLoopSteps: ToolLoopStep[] = [];
     const loopStarted = Date.now();
+    let lastCallsFingerprint: string | null = null;
 
     const useRulesPlanner = this.mockAgent || this.toolPlannerMode === "rules";
 
@@ -177,6 +180,20 @@ export class TravelToolsService {
         toolLoopSteps.push({ iteration, action: "finish", reason: step.reason });
         break;
       }
+
+      const callsFingerprint = fingerprintToolCalls(step.calls);
+      if (lastCallsFingerprint && lastCallsFingerprint === callsFingerprint) {
+        toolLoopSteps.push({
+          iteration,
+          action: "finish",
+          reason: DUPLICATE_TOOL_CALLS_REASON,
+        });
+        this.logger.log(
+          `Tool loop finish: ${DUPLICATE_TOOL_CALLS_REASON} iter=${iteration} fingerprint=${callsFingerprint.slice(0, 120)}`,
+        );
+        break;
+      }
+      lastCallsFingerprint = callsFingerprint;
 
       const executedCalls: TravelContext["toolCalls"] = [];
       const summaries: string[] = [];

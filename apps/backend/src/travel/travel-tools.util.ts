@@ -15,6 +15,24 @@ export type ToolLoopHistoryEntry = {
   summary: string;
 };
 
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`).join(",")}}`;
+}
+
+/** 工具调用集合指纹：忽略顺序，用于检测连续重复规划 */
+export function fingerprintToolCalls(calls: AgentToolCall[]): string {
+  return calls
+    .map((call) => `${call.name}:${stableStringify(call.args)}`)
+    .sort()
+    .join("|");
+}
+
+export const DUPLICATE_TOOL_CALLS_REASON = "duplicate_tool_calls";
+
 const VALID_TOOL_NAMES = new Set<string>(TRAVEL_TOOLS.map((t) => t.name));
 
 /** 从模型输出中提取含 "action" 的 JSON 对象（兼容前后夹杂说明文字） */

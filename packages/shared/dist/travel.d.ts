@@ -100,6 +100,8 @@ export interface TravelContext {
     ragChunks: RagChunk[];
     ragMeta?: RagRetrieveMeta | null;
     toolLoopSteps?: ToolLoopStep[];
+    /** 本轮 harness 运行 ID，与 SSE start/done 对齐 */
+    runId?: string;
 }
 export interface FoodGuide {
     foods: Poi[];
